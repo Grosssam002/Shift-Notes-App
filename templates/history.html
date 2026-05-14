@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shift Notes History</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+  <script defer src="/static/app.js?v={{ asset_version }}"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <p class="eyebrow">Shift operations</p>
+        <h1>Board history</h1>
+        <p class="hero-text">Search saved production boards, copy summaries, and reuse a previous board as the next shift’s template.</p>
+      </div>
+
+      <nav class="app-nav" aria-label="Primary">
+        <a href="/" class="nav-link {% if active_page == 'board' %}nav-link-active{% endif %}">Board</a>
+        <a href="/history" class="nav-link {% if active_page == 'history' %}nav-link-active{% endif %}">History</a>
+      </nav>
+    </header>
+
+    <main class="history-layout">
+      <section class="panel history-search-panel">
+        <div class="panel-heading panel-heading-tight">
+          <div>
+            <p class="panel-kicker">Search</p>
+            <h2>Find saved boards</h2>
+          </div>
+          <p class="panel-text">{{ entries|length }} shown</p>
+        </div>
+
+        <form method="get" action="/history" class="search-form">
+          <label class="field">
+            <span>Search</span>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="Search safety topic, downtime, PMs, loads, boiler notes...">
+          </label>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Shift</span>
+              <input type="text" name="shift" list="shift-options" value="{{ filters.shift }}" placeholder="All shifts">
+            </label>
+
+            <label class="field">
+              <span>Operator</span>
+              <input type="text" name="employee" value="{{ filters.employee }}" placeholder="Any operator">
+            </label>
+
+            <label class="field">
+              <span>From</span>
+              <input type="date" name="start_date" value="{{ filters.start_date }}">
+            </label>
+
+            <label class="field">
+              <span>To</span>
+              <input type="date" name="end_date" value="{{ filters.end_date }}">
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="primary-button">Search history</button>
+            <a href="/history" class="ghost-link">Reset</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel history-results-panel">
+        <div class="panel-heading panel-heading-tight">
+          <div>
+            <p class="panel-kicker">Results</p>
+            <h2>Saved entries</h2>
+          </div>
+          <p class="panel-text">Use any saved board as a template for the next shift.</p>
+        </div>
+
+        <div class="entry-list">
+          {% for entry in entries %}
+            <article class="entry-card {% if saved_entry and saved_entry.id == entry.id %}is-highlighted{% endif %}">
+              <div class="entry-header">
+                <div>
+                  <p class="entry-title">{{ entry.shift_name or "Shift board" }}</p>
+                  <p class="entry-meta">
+                    {{ entry.entry_date_display }}
+                    {% if entry.employee_name %} | {{ entry.employee_name }}{% endif %}
+                    {% if entry.crew_name %} | {{ entry.crew_name }}{% elif entry.area %} | {{ entry.area }}{% endif %}
+                  </p>
+                </div>
+                <span class="entry-stamp">{{ entry.created_at_display }}</span>
+              </div>
+
+              {% if entry.is_board_entry %}
+                <div class="entry-board-grid">
+                  {% for row in entry.board_history_rows %}
+                    <section class="entry-chip">
+                      <h3>{{ row.label }}</h3>
+                      <p>{{ row.value }}</p>
+                      {% if row.goal %}
+                        <span class="entry-chip-goal">Goal {{ row.goal }}</span>
+                      {% endif %}
+                    </section>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="entry-sections">
+                  <section class="entry-section">
+                    <h3>Completed</h3>
+                    <p class="multiline">{{ entry.completed_work or "No details saved." }}</p>
+                  </section>
+
+                  <section class="entry-section">
+                    <h3>Follow-up</h3>
+                    <p class="multiline">{{ entry.follow_up or "Nothing listed." }}</p>
+                  </section>
+
+                  <section class="entry-section">
+                    <h3>Issues</h3>
+                    <p class="multiline">{{ entry.issues or "Nothing listed." }}</p>
+                  </section>
+
+                  <section class="entry-section">
+                    <h3>Handoff</h3>
+                    <p class="multiline">{{ entry.handoff_notes or "Nothing listed." }}</p>
+                  </section>
+                </div>
+              {% endif %}
+
+              <div class="summary-box summary-box-inline">
+                <pre id="summary-{{ entry.id }}">{{ entry.summary }}</pre>
+                <div class="summary-actions">
+                  <button type="button" class="secondary-button" data-copy-target="summary-{{ entry.id }}">Copy summary</button>
+                  <a href="/?reuse={{ entry.id }}" class="ghost-link">Use as template</a>
+                </div>
+              </div>
+            </article>
+          {% else %}
+            <div class="empty-state">
+              <p class="empty-title">No saved boards match this search yet.</p>
+              <p class="empty-text">Adjust the filters or go back to the board page to save a new shift entry.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="shift-options">
+    {% for option in shift_options %}
+      <option value="{{ option }}"></option>
+    {% endfor %}
+  </datalist>
+</body>
+</html>

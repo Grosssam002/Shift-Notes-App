@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shift Notes</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+  <script defer src="/static/app.js?v={{ asset_version }}"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="app-header app-header-compact">
+      <div class="brand-block">
+        <p class="eyebrow">Shift operations</p>
+        <h1>Wood Processing Shift Board</h1>
+      </div>
+
+      <nav class="app-nav" aria-label="Primary">
+        <a href="/" class="nav-link {% if active_page == 'board' %}nav-link-active{% endif %}">Board</a>
+        <a href="/history" class="nav-link {% if active_page == 'history' %}nav-link-active{% endif %}">History</a>
+      </nav>
+    </header>
+
+    {% if saved_entry %}
+      <section class="notice-card success-card">
+        <div>
+          <p class="notice-title">Board saved</p>
+          <p class="notice-text">Open history if you want to reuse an older board or review saved entries.</p>
+        </div>
+        <div class="summary-box">
+          <pre id="saved-summary">{{ saved_entry.summary }}</pre>
+          <button type="button" class="secondary-button" data-copy-target="saved-summary">Copy summary</button>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if reuse_entry %}
+      <section class="notice-card reuse-card">
+        <p class="notice-text">
+          This board was prefilled from {{ reuse_entry.entry_date_display }}. Update the blank operator lines and save it as a new entry.
+        </p>
+      </section>
+    {% endif %}
+
+    <main class="board-workspace">
+      <form method="post" action="/entries" class="board-form">
+        <section class="sheet-board">
+          <div class="sheet-grid">
+            <section class="sheet-area area-safety">
+              <h2 class="sheet-title">Safety Topic</h2>
+              <label class="sheet-field">
+                <span>Topic</span>
+                <input type="text" name="safety_topic" value="{{ form_data.safety_topic }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-meta">
+              <div class="meta-row-top">
+                <label class="sheet-inline-field">
+                  <span>Date</span>
+                  <input type="date" name="entry_date" value="{{ form_data.entry_date }}" required>
+                </label>
+
+                <label class="sheet-inline-field">
+                  <span>Oper. Name</span>
+                  <input type="text" name="employee_name" value="{{ form_data.employee_name }}" placeholder="">
+                </label>
+
+                <label class="sheet-inline-field">
+                  <span>Shift Days / Nights</span>
+                  <input type="text" name="shift_name" list="shift-options" value="{{ form_data.shift_name }}" placeholder="" required>
+                </label>
+              </div>
+
+              <div class="crew-row">
+                <span class="crew-label">Wood Processing Crew</span>
+                <label class="sheet-inline-field crew-input">
+                  <span>Crew</span>
+                  <input type="text" name="crew_name" list="area-options" value="{{ form_data.crew_name }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <section class="sheet-area area-result">
+              <div class="result-badge">Result</div>
+            </section>
+
+            <section class="sheet-area area-loads">
+              <div class="sheet-caption">To Station / Start {{ board_goals.loads_chipped_actual }}</div>
+              <h2 class="sheet-title">Loads Chipped</h2>
+              <div class="loads-boxes">
+                <label class="sheet-field">
+                  <span>Actual</span>
+                  <input type="text" name="loads_chipped_actual" value="{{ form_data.loads_chipped_actual }}" placeholder="">
+                </label>
+                <label class="sheet-field small-box">
+                  <span>#</span>
+                  <input type="text" name="loads_chipped_box" value="{{ form_data.loads_chipped_box }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <aside class="sheet-note note-targets">Target<br>Not<br>Men Exc</aside>
+
+            <section class="sheet-area area-silo">
+              <div class="section-line">
+                <span class="section-heading">Silo</span>
+                <span class="goal-text">Target {{ board_goals.silo_actual }}</span>
+                <span class="actual-text">Act. End of Shift</span>
+              </div>
+              <label class="sheet-field sheet-field-wide">
+                <span>Actual end-of-shift value</span>
+                <input type="text" name="silo_actual" value="{{ form_data.silo_actual }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-pms">
+              <h2 class="sheet-title">PM&#39;s Complete</h2>
+              <div class="paired-row">
+                <label class="sheet-field">
+                  <span>Description</span>
+                  <input type="text" name="pms_complete" value="{{ form_data.pms_complete }}" placeholder="">
+                </label>
+                <label class="sheet-field tiny-box">
+                  <span>Type</span>
+                  <input type="text" name="pms_type" value="{{ form_data.pms_type }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <section class="sheet-area area-cleaning">
+              <h2 class="sheet-title">Cleaning</h2>
+              <div class="paired-row">
+                <label class="sheet-field">
+                  <span>Task</span>
+                  <input type="text" name="cleaning" value="{{ form_data.cleaning }}" placeholder="">
+                </label>
+                <label class="sheet-field tiny-box">
+                  <span>Freq</span>
+                  <input type="text" name="cleaning_frequency" value="{{ form_data.cleaning_frequency }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <section class="sheet-area area-training">
+              <h2 class="sheet-title">Training</h2>
+              <label class="sheet-field">
+                <span>Topic</span>
+                <input type="text" name="training" value="{{ form_data.training }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-manning">
+              <div class="section-line">
+                <span class="section-heading">Manning</span>
+                <span class="goal-text">{{ board_goals.manning_actual }}</span>
+              </div>
+              <div class="paired-row">
+                <label class="sheet-field">
+                  <span>Actual</span>
+                  <input type="text" name="manning_actual" value="{{ form_data.manning_actual }}" placeholder="">
+                </label>
+                <label class="sheet-field tiny-box">
+                  <span>Type</span>
+                  <input type="text" name="manning_type" value="{{ form_data.manning_type }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <aside class="sheet-note note-downtime">Expired / Tailings</aside>
+
+            <section class="sheet-area area-downtime">
+              <h2 class="sheet-title">Downtime - Unplanned</h2>
+              <label class="sheet-field">
+                <span>Reason</span>
+                <input type="text" name="downtime_reason" value="{{ form_data.downtime_reason }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-duration">
+              <h2 class="sheet-title">Duration</h2>
+              <label class="sheet-field">
+                <span>Length</span>
+                <input type="text" name="downtime_duration" value="{{ form_data.downtime_duration }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-chiplist">
+              <div class="line-list">
+                <label class="line-item">
+                  <span>Chip Load #</span>
+                  <input type="text" name="chip_load" value="{{ form_data.chip_load }}" placeholder="">
+                </label>
+                <label class="line-item">
+                  <span>Back #</span>
+                  <input type="text" name="back_load" value="{{ form_data.back_load }}" placeholder="">
+                </label>
+                <label class="line-item">
+                  <span>Log Trucks #</span>
+                  <input type="text" name="log_trucks" value="{{ form_data.log_trucks }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <section class="sheet-area area-boiler">
+              <h2 class="sheet-title">Boiler</h2>
+              <div class="boiler-grid">
+                <label class="line-item">
+                  <span>Monitoring</span>
+                  <input type="text" name="boiler_monitoring" value="{{ form_data.boiler_monitoring }}" placeholder="">
+                </label>
+                <label class="line-item">
+                  <span>Alarms</span>
+                  <input type="text" name="boiler_alarms" value="{{ form_data.boiler_alarms }}" placeholder="">
+                </label>
+                <label class="line-item">
+                  <span>NCR</span>
+                  <input type="text" name="boiler_ncr" value="{{ form_data.boiler_ncr }}" placeholder="">
+                </label>
+              </div>
+            </section>
+
+            <section class="sheet-area area-inplant">
+              <div class="section-line">
+                <span class="section-heading">In-Plant Operations</span>
+                <span class="goal-text">Target {{ board_goals.in_plant_operations_actual }}</span>
+                <span class="actual-text">Act.</span>
+              </div>
+              <label class="sheet-field">
+                <span>Actual</span>
+                <input type="text" name="in_plant_operations_actual" value="{{ form_data.in_plant_operations_actual }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-support">
+              <div class="support-lines">
+                <span>Org-1</span>
+                <span>Green-2</span>
+                <span>Offal-3</span>
+                <span>Sec.</span>
+                <span>LOTO</span>
+              </div>
+              <label class="sheet-field">
+                <span>Support</span>
+                <input type="text" name="operations_support" value="{{ form_data.operations_support }}" placeholder="">
+              </label>
+            </section>
+
+            <section class="sheet-area area-tracker">
+              <div class="tracker-top">
+                <span>Q1</span>
+                <span>Q2</span>
+                <span>Q3</span>
+              </div>
+              <div class="tracker-months">
+                <span>J</span>
+                <span>F</span>
+                <span>M</span>
+                <span>A</span>
+                <span>M</span>
+                <span>J</span>
+              </div>
+              <label class="sheet-field">
+                <span>Tracker</span>
+                <input type="text" name="quarter_tracker" value="{{ form_data.quarter_tracker }}" placeholder="">
+              </label>
+            </section>
+          </div>
+        </section>
+
+        <div class="board-actions">
+          <div class="board-legend">
+            <span class="legend-pill">Filled numbers are goals</span>
+            <span class="legend-pill legend-pill-light">Blank lines are operator entries</span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="primary-button">Save board</button>
+            <a href="/" class="ghost-link">Clear board</a>
+            <a href="/history" class="secondary-button">View history</a>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <datalist id="shift-options">
+    {% for option in shift_options %}
+      <option value="{{ option }}"></option>
+    {% endfor %}
+  </datalist>
+
+  <datalist id="area-options">
+    {% for option in area_options %}
+      <option value="{{ option }}"></option>
+    {% endfor %}
+  </datalist>
+</body>
+</html>
